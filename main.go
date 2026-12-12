@@ -9,20 +9,108 @@ import (
 )
 
 func main() {
-	mnist, _ := LoadMNIST("data")
-	x_train, t_train, x_test, t_test := mnist.TrainImages, mnist.TrainLabels, mnist.TestImages, mnist.TestLabels
-	printImage(x_train[0], t_train[0])
-	printImage(x_test[1], t_test[1])
+	x, t := getData()
 	network := init_network()
-	x := []float64{1.0, 0.5}
-	y := forward(network, x)
-	fmt.Println("Output:", y)
+	accuracyCnt := 0
+	for i := range x {
+		y := forward(network, x[i])
+		predictedLabel := argmax(y)
+		if predictedLabel == t[i] {
+			accuracyCnt++
+		}
+	}
+
+	fmt.Println("Accuracy:", float64(accuracyCnt)/float64(len(x)))
+}
+
+func argmax(x []float64) int {
+	maxIndex := 0
+	for i, e := range x {
+		if e > x[maxIndex] {
+			maxIndex = i
+		}
+	}
+	return maxIndex
+}
+
+func getData() ([][]float64, []int) {
+	mnist, _ := LoadMNIST("data")
+	_, _, x_test, t_test := mnist.TrainImages, mnist.TrainLabels, mnist.TestImages, mnist.TestLabels
+	return x_test, t_test
+}
+
+const initialWeight = 0.01
+
+func init_network() map[string][][]float64 {
+	network := make(map[string][][]float64)
+
+	network["W1"] = make([][]float64, 784)
+	for i := range network["W1"] {
+		network["W1"][i] = make([]float64, 50)
+		for j := range network["W1"][i] {
+			network["W1"][i][j] = initialWeight
+		}
+	}
+
+	network["b1"] = make([][]float64, 1)
+	network["b1"][0] = make([]float64, 50)
+	for j := range network["b1"][0] {
+		network["b1"][0][j] = initialWeight
+	}
+
+	network["W2"] = make([][]float64, 50)
+	for i := range network["W2"] {
+		network["W2"][i] = make([]float64, 100)
+		for j := range network["W2"][i] {
+			network["W2"][i][j] = initialWeight
+		}
+	}
+
+	network["b2"] = make([][]float64, 1)
+	network["b2"][0] = make([]float64, 100)
+	for j := range network["b2"][0] {
+		network["b2"][0][j] = initialWeight
+	}
+
+	network["W3"] = make([][]float64, 100)
+	for i := range network["W3"] {
+		network["W3"][i] = make([]float64, 10)
+		for j := range network["W3"][i] {
+			network["W3"][i][j] = initialWeight
+		}
+	}
+
+	network["b3"] = make([][]float64, 1)
+	network["b3"][0] = make([]float64, 10)
+	for j := range network["b3"][0] {
+		network["b3"][0][j] = initialWeight
+	}
+
+	return network
+}
+
+func forward(network map[string][][]float64, x []float64) []float64 {
+	w1 := network["W1"]
+	b1 := network["b1"]
+	a1 := matAdd(matMul([][]float64{x}, w1), b1)
+	z1 := sigmoid(a1[0])
+
+	w2 := network["W2"]
+	b2 := network["b2"]
+	a2 := matAdd(matMul([][]float64{z1}, w2), b2)
+	z2 := sigmoid(a2[0])
+
+	w3 := network["W3"]
+	b3 := network["b3"]
+	a3 := matAdd(matMul([][]float64{z2}, w3), b3)
+	y := softmax(a3[0])
+	return y
 }
 
 func printImage(img []float64, label int) {
 	fmt.Println("label:", label)
-	for y := 0; y < 28; y++ {
-		for x := 0; x < 28; x++ {
+	for y := range 28 {
+		for x := range 28 {
 			if img[y*28+x] > 0.5 {
 				fmt.Print("#")
 			} else {
@@ -52,48 +140,6 @@ func softmax(x []float64) []float64 {
 	}
 
 	return x
-}
-
-func init_network() map[string][][]float64 {
-	network := make(map[string][][]float64)
-	network["W1"] = [][]float64{
-		{0.1, 0.3, 0.5},
-		{0.2, 0.4, 0.6},
-	}
-	network["b1"] = [][]float64{{0.1, 0.2, 0.3}}
-
-	network["W2"] = [][]float64{
-		{0.1, 0.4},
-		{0.2, 0.5},
-		{0.3, 0.6},
-	}
-	network["b2"] = [][]float64{{0.1, 0.2}}
-
-	network["W3"] = [][]float64{
-		{0.1, 0.3},
-		{0.2, 0.4},
-	}
-	network["b3"] = [][]float64{{0.1, 0.2}}
-
-	return network
-}
-
-func forward(network map[string][][]float64, x []float64) []float64 {
-	w1 := network["W1"]
-	b1 := network["b1"]
-	a1 := matAdd(matMul([][]float64{x}, w1), b1)
-	z1 := sigmoid(a1[0])
-
-	w2 := network["W2"]
-	b2 := network["b2"]
-	a2 := matAdd(matMul([][]float64{z1}, w2), b2)
-	z2 := sigmoid(a2[0])
-
-	w3 := network["W3"]
-	b3 := network["b3"]
-	a3 := matAdd(matMul([][]float64{z2}, w3), b3)
-	y := softmax(a3[0])
-	return y
 }
 
 func matAdd(a [][]float64, b [][]float64) [][]float64 {
