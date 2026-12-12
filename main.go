@@ -13,16 +13,25 @@ func main() {
 	network := init_network()
 	batchSize := 100
 	accuracyCnt := 0
+	t_onehot := make([][]float64, len(t))
+	for i := range t {
+		t_onehot[i] = make([]float64, 10)
+		t_onehot[i][t[i]] = 1.0
+	}
 
 	for i := 0; i < len(x); i += batchSize {
 		x_batch := x[i : i+batchSize]
 		y_batch := forward(network, x_batch)
+		batchLoss := 0.0
 		for j := range y_batch {
-			predictedLabel := argmax(y_batch[j])
-			if predictedLabel == t[i+j] {
+			for k := range y_batch[j] {
+				batchLoss -= math.Log(y_batch[j][k]+1e-7) * t_onehot[i+j][k]
+			}
+			if argmax(y_batch[j]) == t[i+j] {
 				accuracyCnt++
 			}
 		}
+		fmt.Println("Batch Loss:", batchLoss/float64(batchSize))
 	}
 
 	fmt.Println("Accuracy:", float64(accuracyCnt)/float64(len(x)))
