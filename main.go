@@ -9,17 +9,18 @@ import (
 func main() {
 	// load MNIST dataset
 	mnist, _ := LoadMNIST("data")
-	x_train, t_train, _, _ := mnist.TrainImages, mnist.TrainLabels, mnist.TestImages, mnist.TestLabels
+	x_train, t_train, x_test, t_test := mnist.TrainImages, mnist.TrainLabels, mnist.TestImages, mnist.TestLabels
 
 	// hyperparameters
 	itersNum := 100
 	trainSize := len(x_train)
 	batchSize := 100
 	learningRate := 0.1
+	iterPerEpoch := int(math.Max(float64(trainSize/batchSize), 1))
 
 	net := NewTwoLayerNet(784, 100, 10)
 
-	for range itersNum {
+	for i := range itersNum {
 		batchMask := make([]int, batchSize)
 		for j := range batchMask {
 			batchMask[j] = rand.IntN(trainSize)
@@ -54,6 +55,12 @@ func main() {
 		}
 		loss := net.loss(xBatch, tBatch)
 		fmt.Println("loss:", loss)
+		if i%iterPerEpoch == 0 {
+			trainAcc := net.accuracy(x_train, t_train)
+			testAcc := net.accuracy(x_test, t_test)
+			fmt.Println("train acc:", trainAcc)
+			fmt.Println("test acc:", testAcc)
+		}
 	}
 }
 
