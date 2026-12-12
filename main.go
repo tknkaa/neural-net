@@ -8,33 +8,79 @@ import (
 	"github.com/go-plot/plot"
 )
 
-func main() {
-	x, t := getData()
-	network := init_network()
-	batchSize := 100
-	accuracyCnt := 0
-	t_onehot := make([][]float64, len(t))
-	for i := range t {
-		t_onehot[i] = make([]float64, 10)
-		t_onehot[i][t[i]] = 1.0
-	}
+type simpleNet struct {
+	W [][]float64
+}
 
-	for i := 0; i < len(x); i += batchSize {
-		x_batch := x[i : i+batchSize]
-		y_batch := forward(network, x_batch)
-		batchLoss := 0.0
-		for j := range y_batch {
-			for k := range y_batch[j] {
-				batchLoss -= math.Log(y_batch[j][k]+1e-7) * t_onehot[i+j][k]
-			}
-			if argmax(y_batch[j]) == t[i+j] {
-				accuracyCnt++
-			}
+func newSimpleNet() *simpleNet {
+	W := make([][]float64, 784)
+	for i := range W {
+		W[i] = make([]float64, 10)
+		for j := range W[i] {
+			W[i][j] = 0.01
 		}
-		fmt.Println("Batch Loss:", batchLoss/float64(batchSize))
 	}
+	return &simpleNet{W: W}
+}
 
-	fmt.Println("Accuracy:", float64(accuracyCnt)/float64(len(x)))
+// x: 1 * 784
+func (net *simpleNet) predict(x []float64) []float64 {
+	y := make([]float64, 10)
+	for i := range net.W {
+		for j := range net.W[i] {
+			y[j] += x[i] * net.W[i][j]
+		}
+	}
+	return y
+}
+
+func (net *simpleNet) loss(x []float64, t []float64) float64 {
+	y := net.predict(x)
+	y = softmax(y)
+	loss := 0.0
+	for i := range y {
+		loss -= math.Log(y[i]+1e-7) * t[i]
+	}
+	return loss
+}
+
+func main() {
+	net := newSimpleNet()
+	mnist, _ := LoadMNIST("data")
+	x_train, t_train, _, _ := mnist.TrainImages, mnist.TrainLabels, mnist.TestImages, mnist.TestLabels
+	p := net.predict(x_train[0])
+	fmt.Println("Prediction:", p)
+	t_onehot := make([]float64, 10)
+	t_onehot[t_train[0]] = 1.0
+	loss := net.loss(x_train[0], t_onehot)
+	fmt.Println("Loss:", loss)
+	grad := numericalGradient(net, x_train[0], t_onehot)
+	fmt.Println("Gradient:", len(grad), len(grad[0]))
+}
+
+func weightToLoss(net *simpleNet, x []float64, t []float64) float64 {
+	return net.loss(x, t)
+}
+
+func numericalGradient(net *simpleNet, x []float64, t []float64) [][]float64 {
+	h := 1e-4
+	grad := make([][]float64, len(net.W))
+	for i := range grad {
+		grad[i] = make([]float64, len(net.W[i]))
+		for j := range grad[i] {
+			tmpVal := net.W[i][j]
+
+			net.W[i][j] = tmpVal + h
+			loss1 := weightToLoss(net, x, t)
+
+			net.W[i][j] = tmpVal - h
+			loss2 := weightToLoss(net, x, t)
+
+			grad[i][j] = (loss1 - loss2) / (2 * h)
+			net.W[i][j] = tmpVal
+		}
+	}
+	return grad
 }
 
 func argmax(x []float64) int {
