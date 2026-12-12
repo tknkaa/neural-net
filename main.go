@@ -15,6 +15,27 @@ func main() {
 	fmt.Println("Output:", y)
 }
 
+func softmax(x []float64) []float64 {
+	max := x[0]
+	for _, e := range x {
+		if e > max {
+			max = e
+		}
+	}
+
+	expSum := 0.0
+	for i := range x {
+		x[i] = math.Exp(x[i] - max)
+		expSum += x[i]
+	}
+
+	for i := range x {
+		x[i] /= expSum
+	}
+
+	return x
+}
+
 func init_network() map[string][][]float64 {
 	network := make(map[string][][]float64)
 	network["W1"] = [][]float64{
@@ -53,7 +74,7 @@ func forward(network map[string][][]float64, x []float64) []float64 {
 	w3 := network["W3"]
 	b3 := network["b3"]
 	a3 := matAdd(matMul([][]float64{z2}, w3), b3)
-	y := a3[0]
+	y := softmax(a3[0])
 	return y
 }
 
