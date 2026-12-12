@@ -11,12 +11,17 @@ import (
 func main() {
 	x, t := getData()
 	network := init_network()
+	batchSize := 100
 	accuracyCnt := 0
-	for i := range x {
-		y := forward(network, x[i])
-		predictedLabel := argmax(y)
-		if predictedLabel == t[i] {
-			accuracyCnt++
+
+	for i := 0; i < len(x); i += batchSize {
+		x_batch := x[i : i+batchSize]
+		y_batch := forward(network, x_batch)
+		for j := range y_batch {
+			predictedLabel := argmax(y_batch[j])
+			if predictedLabel == t[i+j] {
+				accuracyCnt++
+			}
 		}
 	}
 
@@ -89,21 +94,26 @@ func init_network() map[string][][]float64 {
 	return network
 }
 
-func forward(network map[string][][]float64, x []float64) []float64 {
-	w1 := network["W1"]
-	b1 := network["b1"]
-	a1 := matAdd(matMul([][]float64{x}, w1), b1)
-	z1 := sigmoid(a1[0])
+func forward(network map[string][][]float64, x_batch [][]float64) [][]float64 {
+	y := make([][]float64, len(x_batch))
 
-	w2 := network["W2"]
-	b2 := network["b2"]
-	a2 := matAdd(matMul([][]float64{z1}, w2), b2)
-	z2 := sigmoid(a2[0])
+	for i, x := range x_batch {
+		y[i] = make([]float64, 10)
+		w1 := network["W1"]
+		b1 := network["b1"]
+		a1 := matAdd(matMul([][]float64{x}, w1), b1)
+		z1 := sigmoid(a1[0])
 
-	w3 := network["W3"]
-	b3 := network["b3"]
-	a3 := matAdd(matMul([][]float64{z2}, w3), b3)
-	y := softmax(a3[0])
+		w2 := network["W2"]
+		b2 := network["b2"]
+		a2 := matAdd(matMul([][]float64{z1}, w2), b2)
+		z2 := sigmoid(a2[0])
+		w3 := network["W3"]
+		b3 := network["b3"]
+		a3 := matAdd(matMul([][]float64{z2}, w3), b3)
+
+		y[i] = softmax(a3[0])
+	}
 	return y
 }
 
