@@ -1,9 +1,6 @@
 package main
 
-import (
-	"math"
-	"math/rand/v2"
-)
+import "math/rand/v2"
 
 type TwoLayerNet struct {
 	W1 [][]float64
@@ -11,160 +8,81 @@ type TwoLayerNet struct {
 	W2 [][]float64
 	b2 [][]float64
 
-	inputSize  int
-	hiddenSize int
-	outputSize int
+	affine1   affineLayer
+	relu1     reluLayer
+	affine2   affineLayer
+	lastLayer softmaxWithLossLayer
 }
 
 func NewTwoLayerNet(inputSize, hiddenSize, outputSize int) *TwoLayerNet {
-	net := &TwoLayerNet{
-		inputSize:  inputSize,
-		hiddenSize: hiddenSize,
-		outputSize: outputSize,
-	}
+	net := &TwoLayerNet{}
 
 	net.W1 = make([][]float64, inputSize)
 	for i := range net.W1 {
 		net.W1[i] = make([]float64, hiddenSize)
 		for j := range net.W1[i] {
-			net.W1[i][j] = rand.Float64()
+			net.W1[i][j] = rand.NormFloat64() * 0.01
 		}
 	}
 
 	net.b1 = make([][]float64, 1)
 	net.b1[0] = make([]float64, hiddenSize)
 	for j := range net.b1[0] {
-		net.b1[0][j] = rand.Float64()
+		net.b1[0][j] = rand.NormFloat64() * 0.01
 	}
 
 	net.W2 = make([][]float64, hiddenSize)
 	for i := range net.W2 {
 		net.W2[i] = make([]float64, outputSize)
 		for j := range net.W2[i] {
-			net.W2[i][j] = rand.Float64()
+			net.W2[i][j] = rand.NormFloat64() * 0.01
 		}
 	}
 
 	net.b2 = make([][]float64, 1)
 	net.b2[0] = make([]float64, outputSize)
 	for j := range net.b2[0] {
-		net.b2[0][j] = rand.Float64()
+		net.b2[0][j] = rand.NormFloat64() * 0.01
 	}
+
+	net.affine1 = *newAffineLayer(net.W1, net.b1[0])
+	net.relu1 = *newReluLayer()
+	net.affine2 = *newAffineLayer(net.W2, net.b2[0])
+	net.lastLayer = *newSoftmaxWithLossLayer()
 
 	return net
 }
 
 func (net *TwoLayerNet) predict(xBatch [][]float64) [][]float64 {
-	yBatch := make([][]float64, len(xBatch))
-	for i, x := range xBatch {
-		a1 := matMul([][]float64{x}, net.W1)
-		a1 = matAdd(a1, net.b1)
-		z1 := sigmoid(a1[0])
-
-		a2 := matMul([][]float64{z1}, net.W2)
-		a2 = matAdd(a2, net.b2)
-		y := softmax(a2[0])
-		yBatch[i] = y
-	}
-	return yBatch
+	a1 := net.affine1.forward(xBatch)
+	z1 := net.relu1.forward(a1)
+	return net.affine2.forward(z1)
 }
 
 func (net *TwoLayerNet) loss(xBatch [][]float64, tOneHot [][]float64) float64 {
-	yBatch := net.predict(xBatch)
-	loss := 0.0
-	for i, y := range yBatch {
-		for j := range y {
-			loss += -tOneHot[i][j] * math.Log(y[j]+1e-7)
-		}
-	}
-	return loss / float64(len(xBatch))
+	logits := net.predict(xBatch)
+	return net.lastLayer.forward(logits, tOneHot)
 }
 
 func (net *TwoLayerNet) accuracy(xBatch [][]float64, t []int) float64 {
-	correct := 0
 	yBatch := net.predict(xBatch)
+	correctCount := 0
 	for i, y := range yBatch {
-		predicted := argmax(y)
-		if predicted == t[i] {
-			correct++
+		predictedLabel := argmax(y)
+		if predictedLabel == t[i] {
+			correctCount++
 		}
 	}
-	return float64(correct) / float64(len(xBatch))
+	return float64(correctCount) / float64(len(t))
 }
 
-func (net *TwoLayerNet) grad(xBatch [][]float64, tOneHot [][]float64) (dW1 [][]float64, db1 [][]float64, dW2 [][]float64, db2 [][]float64) {
-	// 初期化
-	dW1 = make([][]float64, net.inputSize)
-	for i := range dW1 {
-		dW1[i] = make([]float64, net.hiddenSize)
-	}
+func (net *TwoLayerNet) grad(xBatch [][]float64, tOneHot [][]float64) ([][]float64, [][]float64, [][]float64, [][]float64) {
+	net.loss(xBatch, tOneHot)
 
-	db1 = make([][]float64, 1)
-	db1[0] = make([]float64, net.hiddenSize)
+	dout := net.lastLayer.backward()
+	dout, dW2, db2 := net.affine2.backward(dout)
+	dout = net.relu1.backward(dout)
+	_, dW1, db1 := net.affine1.backward(dout)
 
-	dW2 = make([][]float64, net.hiddenSize)
-	for i := range dW2 {
-		dW2[i] = make([]float64, net.outputSize)
-	}
-
-	db2 = make([][]float64, 1)
-	db2[0] = make([]float64, net.outputSize)
-
-	// 勾配の計算
-
-	h := 1e-4
-
-	for i := range net.W1 {
-		for j := range net.W1[i] {
-			tmpVal := net.W1[i][j]
-			net.W1[i][j] = tmpVal + h
-			lossPlusH := net.loss(xBatch, tOneHot)
-
-			net.W1[i][j] = tmpVal - h
-			lossMinusH := net.loss(xBatch, tOneHot)
-
-			dW1[i][j] = (lossPlusH - lossMinusH) / (2 * h)
-			net.W1[i][j] = tmpVal
-		}
-	}
-
-	for j := range net.b1[0] {
-		tmpVal := net.b1[0][j]
-		net.b1[0][j] = tmpVal + h
-		lossPlusH := net.loss(xBatch, tOneHot)
-
-		net.b1[0][j] = tmpVal - h
-		lossMinusH := net.loss(xBatch, tOneHot)
-
-		db1[0][j] = (lossPlusH - lossMinusH) / (2 * h)
-		net.b1[0][j] = tmpVal
-	}
-
-	for i := range net.W2 {
-		for j := range net.W2[i] {
-			tmpVal := net.W2[i][j]
-			net.W2[i][j] = tmpVal + h
-			lossPlusH := net.loss(xBatch, tOneHot)
-
-			net.W2[i][j] = tmpVal - h
-			lossMinusH := net.loss(xBatch, tOneHot)
-
-			dW2[i][j] = (lossPlusH - lossMinusH) / (2 * h)
-			net.W2[i][j] = tmpVal
-		}
-	}
-
-	for j := range net.b2[0] {
-		tmpVal := net.b2[0][j]
-		net.b2[0][j] = tmpVal + h
-		lossPlusH := net.loss(xBatch, tOneHot)
-
-		net.b2[0][j] = tmpVal - h
-		lossMinusH := net.loss(xBatch, tOneHot)
-
-		db2[0][j] = (lossPlusH - lossMinusH) / (2 * h)
-		net.b2[0][j] = tmpVal
-	}
-
-	return dW1, db1, dW2, db2
+	return dW1, [][]float64{db1}, dW2, [][]float64{db2}
 }

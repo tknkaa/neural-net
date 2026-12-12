@@ -2,17 +2,21 @@ package main
 
 import (
 	"fmt"
+	"log"
 	"math"
 	"math/rand/v2"
 )
 
 func main() {
 	// load MNIST dataset
-	mnist, _ := LoadMNIST("data")
+	mnist, err := LoadMNIST("data")
+	if err != nil {
+		log.Fatal(err)
+	}
 	x_train, t_train, x_test, t_test := mnist.TrainImages, mnist.TrainLabels, mnist.TestImages, mnist.TestLabels
 
 	// hyperparameters
-	itersNum := 100
+	itersNum := 6000
 	trainSize := len(x_train)
 	batchSize := 100
 	learningRate := 0.1
@@ -37,21 +41,21 @@ func main() {
 
 		dW1, db1, dW2, db2 := net.grad(xBatch, tBatch)
 
-		for i := range net.W1 {
-			for j := range net.W1[i] {
-				net.W1[i][j] -= learningRate * dW1[i][j]
+		for r := range net.W1 {
+			for c := range net.W1[r] {
+				net.W1[r][c] -= learningRate * dW1[r][c]
 			}
 		}
-		for i := range net.b1[0] {
-			net.b1[0][i] -= learningRate * db1[0][i]
+		for c := range net.b1[0] {
+			net.b1[0][c] -= learningRate * db1[0][c]
 		}
-		for i := range net.W2 {
-			for j := range net.W2[i] {
-				net.W2[i][j] -= learningRate * dW2[i][j]
+		for r := range net.W2 {
+			for c := range net.W2[r] {
+				net.W2[r][c] -= learningRate * dW2[r][c]
 			}
 		}
-		for i := range net.b2[0] {
-			net.b2[0][i] -= learningRate * db2[0][i]
+		for c := range net.b2[0] {
+			net.b2[0][c] -= learningRate * db2[0][c]
 		}
 		loss := net.loss(xBatch, tBatch)
 		fmt.Println("loss:", loss)
@@ -93,42 +97,4 @@ func softmax(x []float64) []float64 {
 	}
 
 	return x
-}
-
-func matAdd(a [][]float64, b [][]float64) [][]float64 {
-	if len(a) != len(b) || len(a[0]) != len(b[0]) {
-		panic("matrix dimensions do not match for addition")
-	}
-	result := make([][]float64, len(a))
-	for i := range result {
-		result[i] = make([]float64, len(a[0]))
-		for j := range result[i] {
-			result[i][j] = a[i][j] + b[i][j]
-		}
-	}
-	return result
-}
-
-func sigmoid(x []float64) []float64 {
-	y := []float64{}
-	for _, e := range x {
-		y = append(y, 1/(1+math.Exp(-e)))
-	}
-	return y
-}
-
-func matMul(a, b [][]float64) [][]float64 {
-	if len(a[0]) != len(b) {
-		panic("matrix dimensions do not match for multiplication")
-	}
-	result := make([][]float64, len(a))
-	for i := range result {
-		result[i] = make([]float64, len(b[0]))
-		for j := range result[i] {
-			for k := range a[0] {
-				result[i][j] += a[i][k] * b[k][j]
-			}
-		}
-	}
-	return result
 }

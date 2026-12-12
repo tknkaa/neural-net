@@ -41,27 +41,41 @@ func (l *addLayer) backward(dout float64) (dx, dy float64) {
 }
 
 type reluLayer struct {
-	mask bool
+	mask [][]bool
 }
 
 func newReluLayer() *reluLayer {
 	return &reluLayer{}
 }
 
-func (l *reluLayer) forward(x float64) float64 {
-	if x <= 0 {
-		l.mask = true
-		return 0
+func (l *reluLayer) forward(x [][]float64) [][]float64 {
+	l.mask = make([][]bool, len(x))
+	out := make([][]float64, len(x))
+	for i := range x {
+		l.mask[i] = make([]bool, len(x[i]))
+		out[i] = make([]float64, len(x[i]))
+		for j, v := range x[i] {
+			if v <= 0 {
+				l.mask[i][j] = true
+			} else {
+				out[i][j] = v
+			}
+		}
 	}
-	l.mask = false
-	return x
+	return out
 }
 
-func (l *reluLayer) backward(dout float64) float64 {
-	if l.mask {
-		return 0
+func (l *reluLayer) backward(dout [][]float64) [][]float64 {
+	dx := make([][]float64, len(dout))
+	for i := range dout {
+		dx[i] = make([]float64, len(dout[i]))
+		for j, v := range dout[i] {
+			if !l.mask[i][j] {
+				dx[i][j] = v
+			}
+		}
 	}
-	return dout
+	return dx
 }
 
 type sigmoidLayer struct {
