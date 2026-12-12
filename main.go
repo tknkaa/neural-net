@@ -9,17 +9,81 @@ import (
 )
 
 func main() {
-	a := [][]float64{
-		{1, 2},
-		{3, 4},
+	network := init_network()
+	x := []float64{1.0, 0.5}
+	y := forward(network, x)
+	fmt.Println("Output:", y)
+}
+
+func init_network() map[string][][]float64 {
+	network := make(map[string][][]float64)
+	network["W1"] = [][]float64{
+		{0.1, 0.3, 0.5},
+		{0.2, 0.4, 0.6},
 	}
-	b := [][]float64{
-		{5, 6},
-		{7, 8},
+	network["b1"] = [][]float64{{0.1, 0.2, 0.3}}
+
+	network["W2"] = [][]float64{
+		{0.1, 0.4},
+		{0.2, 0.5},
+		{0.3, 0.6},
 	}
-	fmt.Println("a:", a)
-	fmt.Println("b:", b)
-	fmt.Println("a * b:", matMul(a, b))
+	network["b2"] = [][]float64{{0.1, 0.2}}
+
+	network["W3"] = [][]float64{
+		{0.1, 0.3},
+		{0.2, 0.4},
+	}
+	network["b3"] = [][]float64{{0.1, 0.2}}
+
+	return network
+}
+
+func forward(network map[string][][]float64, x []float64) []float64 {
+	w1 := network["W1"]
+	b1 := network["b1"]
+	a1 := matAdd(matMul([][]float64{x}, w1), b1)
+	z1 := sigmoid(a1[0])
+
+	w2 := network["W2"]
+	b2 := network["b2"]
+	a2 := matAdd(matMul([][]float64{z1}, w2), b2)
+	z2 := sigmoid(a2[0])
+
+	w3 := network["W3"]
+	b3 := network["b3"]
+	a3 := matAdd(matMul([][]float64{z2}, w3), b3)
+	y := a3[0]
+	return y
+}
+
+func matAdd(a [][]float64, b [][]float64) [][]float64 {
+	if len(a) != len(b) || len(a[0]) != len(b[0]) {
+		panic("matrix dimensions do not match for addition")
+	}
+	result := make([][]float64, len(a))
+	for i := range result {
+		result[i] = make([]float64, len(a[0]))
+		for j := range result[i] {
+			result[i][j] = a[i][j] + b[i][j]
+		}
+	}
+	return result
+}
+
+func step(x []float64) []int {
+	y := []int{}
+	for _, e := range x {
+		if e > 0 {
+			y = append(y, 1)
+		} else {
+			y = append(y, 0)
+		}
+	}
+	return y
+}
+
+func saveAsPNG() {
 	x := []float64{}
 	l := -5.0
 	for l < 5.0 {
@@ -34,18 +98,6 @@ func main() {
 
 	f, _ := os.Create("image.png")
 	fig.SavePNG(f)
-}
-
-func step(x []float64) []int {
-	y := []int{}
-	for _, e := range x {
-		if e > 0 {
-			y = append(y, 1)
-		} else {
-			y = append(y, 0)
-		}
-	}
-	return y
 }
 
 func sigmoid(x []float64) []float64 {
