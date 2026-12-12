@@ -9,10 +9,28 @@ import (
 )
 
 func main() {
+	mnist, _ := LoadMNIST("data")
+	x_train, t_train, x_test, t_test := mnist.TrainImages, mnist.TrainLabels, mnist.TestImages, mnist.TestLabels
+	printImage(x_train[0], t_train[0])
+	printImage(x_test[1], t_test[1])
 	network := init_network()
 	x := []float64{1.0, 0.5}
 	y := forward(network, x)
 	fmt.Println("Output:", y)
+}
+
+func printImage(img []float64, label int) {
+	fmt.Println("label:", label)
+	for y := 0; y < 28; y++ {
+		for x := 0; x < 28; x++ {
+			if img[y*28+x] > 0.5 {
+				fmt.Print("#")
+			} else {
+				fmt.Print(".")
+			}
+		}
+		fmt.Println()
+	}
 }
 
 func softmax(x []float64) []float64 {
