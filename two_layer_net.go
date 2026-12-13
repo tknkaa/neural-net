@@ -2,20 +2,22 @@ package main
 
 import "math/rand/v2"
 
+type Params struct {
+	W1 [][]float64
+	b1 [][]float64
+	W2 [][]float64
+	b2 [][]float64
+}
+
+type Layers struct {
+	affine1 affineLayer
+	relu1   reluLayer
+	affine2 affineLayer
+}
+
 type TwoLayerNet struct {
-	params struct {
-		W1 [][]float64
-		b1 [][]float64
-		W2 [][]float64
-		b2 [][]float64
-	}
-
-	layers struct {
-		affine1 affineLayer
-		relu1   reluLayer
-		affine2 affineLayer
-	}
-
+	params    Params
+	layers    Layers
 	lastLayer softmaxWithLossLayer
 }
 
@@ -81,14 +83,14 @@ func (net *TwoLayerNet) accuracy(xBatch [][]float64, t []int) float64 {
 	return float64(correctCount) / float64(len(t))
 }
 
-type grads struct {
+type Grads struct {
 	dW1 [][]float64
 	db1 [][]float64
 	dW2 [][]float64
 	db2 [][]float64
 }
 
-func (net *TwoLayerNet) grad(xBatch [][]float64, tOneHot [][]float64) grads {
+func (net *TwoLayerNet) grad(xBatch [][]float64, tOneHot [][]float64) Grads {
 	net.loss(xBatch, tOneHot)
 
 	dout := net.lastLayer.backward()
@@ -96,7 +98,7 @@ func (net *TwoLayerNet) grad(xBatch [][]float64, tOneHot [][]float64) grads {
 	dout = net.layers.relu1.backward(dout)
 	_, dW1, db1 := net.layers.affine1.backward(dout)
 
-	return grads{
+	return Grads{
 		dW1: dW1,
 		db1: [][]float64{db1},
 		dW2: dW2,

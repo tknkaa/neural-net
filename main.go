@@ -23,6 +23,7 @@ func main() {
 	iterPerEpoch := int(math.Max(float64(trainSize/batchSize), 1))
 
 	net := NewTwoLayerNet(784, 100, 10)
+	optimizer := OptimizerSGD(learningRate)
 
 	for i := range itersNum {
 		batchMask := make([]int, batchSize)
@@ -40,23 +41,9 @@ func main() {
 		}
 
 		grads := net.grad(xBatch, tBatch)
+		params := &net.params
 
-		for r := range net.params.W1 {
-			for c := range net.params.W1[r] {
-				net.params.W1[r][c] -= learningRate * grads.dW1[r][c]
-			}
-		}
-		for c := range net.params.b1[0] {
-			net.params.b1[0][c] -= learningRate * grads.db1[0][c]
-		}
-		for r := range net.params.W2 {
-			for c := range net.params.W2[r] {
-				net.params.W2[r][c] -= learningRate * grads.dW2[r][c]
-			}
-		}
-		for c := range net.params.b2[0] {
-			net.params.b2[0][c] -= learningRate * grads.db2[0][c]
-		}
+		optimizer.Update(params, grads)
 		loss := net.loss(xBatch, tBatch)
 		fmt.Println("loss:", loss)
 		if i%iterPerEpoch == 0 {
@@ -65,6 +52,33 @@ func main() {
 			fmt.Println("train acc:", trainAcc)
 			fmt.Println("test acc:", testAcc)
 		}
+	}
+}
+
+type SGD struct {
+	LearningRate float64
+}
+
+func OptimizerSGD(learningRate float64) *SGD {
+	return &SGD{LearningRate: learningRate}
+}
+
+func (s *SGD) Update(params *Params, grads Grads) {
+	for r := range params.W1 {
+		for c := range params.W1[r] {
+			params.W1[r][c] -= s.LearningRate * grads.dW1[r][c]
+		}
+	}
+	for c := range params.b1[0] {
+		params.b1[0][c] -= s.LearningRate * grads.db1[0][c]
+	}
+	for r := range params.W2 {
+		for c := range params.W2[r] {
+			params.W2[r][c] -= s.LearningRate * grads.dW2[r][c]
+		}
+	}
+	for c := range params.b2[0] {
+		params.b2[0][c] -= s.LearningRate * grads.db2[0][c]
 	}
 }
 
