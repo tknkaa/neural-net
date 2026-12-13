@@ -39,23 +39,23 @@ func main() {
 			tBatch[j] = tOneHot
 		}
 
-		dW1, db1, dW2, db2 := net.grad(xBatch, tBatch)
+		grads := net.grad(xBatch, tBatch)
 
-		for r := range net.W1 {
-			for c := range net.W1[r] {
-				net.W1[r][c] -= learningRate * dW1[r][c]
+		for r := range net.params.W1 {
+			for c := range net.params.W1[r] {
+				net.params.W1[r][c] -= learningRate * grads.dW1[r][c]
 			}
 		}
-		for c := range net.b1[0] {
-			net.b1[0][c] -= learningRate * db1[0][c]
+		for c := range net.params.b1[0] {
+			net.params.b1[0][c] -= learningRate * grads.db1[0][c]
 		}
-		for r := range net.W2 {
-			for c := range net.W2[r] {
-				net.W2[r][c] -= learningRate * dW2[r][c]
+		for r := range net.params.W2 {
+			for c := range net.params.W2[r] {
+				net.params.W2[r][c] -= learningRate * grads.dW2[r][c]
 			}
 		}
-		for c := range net.b2[0] {
-			net.b2[0][c] -= learningRate * db2[0][c]
+		for c := range net.params.b2[0] {
+			net.params.b2[0][c] -= learningRate * grads.db2[0][c]
 		}
 		loss := net.loss(xBatch, tBatch)
 		fmt.Println("loss:", loss)
