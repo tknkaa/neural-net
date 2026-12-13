@@ -60,10 +60,10 @@ func main() {
 type Momentum struct {
 	LearningRate float64
 	Momentum     float64
-	VW1 [][]float64
-	Vb1 [][]float64
-	VW2 [][]float64
-	Vb2 [][]float64
+	VW1          [][]float64
+	Vb1          [][]float64
+	VW2          [][]float64
+	Vb2          [][]float64
 }
 
 func OptimizerMomentum(learningRate, momentum float64) *Momentum {
