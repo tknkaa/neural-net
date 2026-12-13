@@ -24,7 +24,9 @@ func main() {
 	iterPerEpoch := int(math.Max(float64(trainSize/batchSize), 1))
 
 	net := NewTwoLayerNet(784, 100, 10)
+	// 0.166 after 100 iterations
 	// optimizer := OptimizerMomentum(learningRate, momentum)
+	// 0.921 after 100 iterations
 	optimizer := OptimizerSGD(learningRate)
 
 	for i := range itersNum {
